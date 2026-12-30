@@ -1,8 +1,12 @@
 .DS_Store
+__pycache__/
+*.pyc
+*.pyo
 *.o
 *.tmp
 *.elf
 *.app/
+desktop-app/icon.ico
 ps5-payload/.deps/
 ps5-payload/build/
 ps5-payload/dist/

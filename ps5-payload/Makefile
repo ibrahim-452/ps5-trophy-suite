@@ -19,7 +19,7 @@ HOST_CC  ?= cc
 HOST_CXX ?= c++
 UNAME_S  := $(shell uname -s)
 ifeq ($(UNAME_S),Darwin)
-  HOST_SSL ?= $(shell brew --prefix openssl@3 2>/dev/null || echo /opt/homebrew/opt/openssl)
+  HOST_SSL ?= $(shell for d in /opt/homebrew/opt/openssl /opt/homebrew/opt/openssl@3 /usr/local/opt/openssl /usr/local/opt/openssl@3; do [ -d "$$d/lib" ] && { echo "$$d"; break; }; done)
   HOST_CXXFLAGS := -std=c++20 -O2 -Wall -Wextra -I$(ROOT)/src -I$(HOST_SSL)/include
   HOST_LDFLAGS  := -L$(HOST_SSL)/lib -lcrypto -lsqlite3 -lpthread
 else

@@ -36,8 +36,8 @@ def build_synthetic_t2pd_py(npwr: str = "NPWR21175_00") -> bytes:
     out[:4] = b"T2PD"
     struct.pack_into(">IQ", out, 4, 0x10000, 1056)
     struct.pack_into(">Q", out, 32, blocks)
-    out[0x200:0x208] = bytes.fromhex("0123456789abcdef")
-    out[0x208:0x20C] = bytes.fromhex("10000001")
+    logical[0x200 - 64 : 0x208 - 64] = bytes.fromhex("0123456789abcdef")
+    logical[0x208 - 64 : 0x20C - 64] = bytes.fromhex("10000001")
     for i in range(blocks):
         chunk = bytes(logical[i * 1024 : (i + 1) * 1024])
         off = 64 + i * 1056
