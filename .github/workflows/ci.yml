@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  ps5-payload:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld llvm sqlite3 libsqlite3-dev libssl-dev curl unzip
+
+      - name: Run PS5 payload host unit tests
+        working-directory: ps5-payload
+        run: make test
+
+      - name: Download PS5 SDK & PacBrew libraries and compile ELF
+        working-directory: ps5-payload
+        run: |
+          ./scripts/setup-deps.sh
+          make ps5 STRIP_TOOL=llvm-strip
+
+      - name: Upload built PS5 ELF artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ps5-trophy-viewer-elf
+          path: ps5-payload/dist/ps5-trophy-viewer.elf
+
+  macos-app:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run Swift unit tests & build standalone ARM64 .app
+        working-directory: macos-app
+        run: |
+          swift test
+          ./scripts/build-app.sh

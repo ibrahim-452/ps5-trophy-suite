@@ -1,0 +1,14 @@
+.DS_Store
+*.o
+*.tmp
+*.elf
+*.app/
+ps5-payload/.deps/
+ps5-payload/build/
+ps5-payload/dist/
+macos-app/.build/
+macos-app/.swiftpm/
+macos-app/dist/
+macos-app/*.xcodeproj/
+psn-trophies*.json
+!.github/
