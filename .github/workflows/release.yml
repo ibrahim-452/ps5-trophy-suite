@@ -1,0 +1,126 @@
+name: Release Multi-OS Binaries
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ps5-elf:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld llvm sqlite3 libsqlite3-dev libssl-dev curl unzip
+      - name: Test & build ps5-trophy-viewer.elf
+        working-directory: ps5-payload
+        run: |
+          make test
+          ./scripts/setup-deps.sh
+          make ps5 STRIP_TOOL=llvm-strip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: asset-ps5-elf
+          path: ps5-payload/dist/ps5-trophy-viewer.elf
+
+  build-windows-app:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test & package Windows executable
+        run: |
+          python tools/test_psn_sync_cli.py
+          python desktop-app/test_ps5_trophy_sync_gui.py
+          python -m pip install --upgrade pip pyinstaller pillow
+          python -c "from PIL import Image; Image.open('macos-app/assets/icon.png').save('desktop-app/icon.ico', sizes=[(256,256),(128,128),(64,64),(48,48),(32,32),(16,16)])"
+          pyinstaller --onefile --console --name PS5-Trophy-Sync-Windows-x64 `
+            --icon desktop-app/icon.ico `
+            --add-data "tools/psn_sync_cli.py;tools" `
+            desktop-app/ps5_trophy_sync_gui.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: asset-windows-exe
+          path: dist/PS5-Trophy-Sync-Windows-x64.exe
+
+  build-linux-app:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test & package Linux binary
+        run: |
+          python3 tools/test_psn_sync_cli.py
+          python3 desktop-app/test_ps5_trophy_sync_gui.py
+          python3 -m pip install --upgrade pip pyinstaller
+          pyinstaller --onefile --name PS5-Trophy-Sync-Linux-x64 \
+            --add-data "tools/psn_sync_cli.py:tools" \
+            desktop-app/ps5_trophy_sync_gui.py
+          tar -czf dist/PS5-Trophy-Sync-Linux-x64.tar.gz -C dist PS5-Trophy-Sync-Linux-x64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: asset-linux-bin
+          path: dist/PS5-Trophy-Sync-Linux-x64.tar.gz
+
+  build-macos-app:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test & build macOS SwiftUI app
+        working-directory: macos-app
+        run: |
+          swift test
+          ./scripts/build-app.sh
+          ditto -c -k --sequesterRsrc --keepParent "dist/PS5 Trophy Sync.app" "dist/PS5-Trophy-Sync-macOS-arm64.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: asset-macos-app
+          path: macos-app/dist/PS5-Trophy-Sync-macOS-arm64.zip
+
+  package-tools:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package cross-platform CLI scripts
+        run: |
+          mkdir -p out/win-linux-mac-tools
+          cp tools/psn_sync_cli.py tools/ps5-send.ps1 ps5-payload/scripts/cache-psn-icons.py README.md LICENSE out/win-linux-mac-tools/
+          (cd out && zip -r -q ps5-trophy-tools-win-linux-mac.zip win-linux-mac-tools)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: asset-cli-tools
+          path: out/ps5-trophy-tools-win-linux-mac.zip
+
+  publish-release:
+    needs: [build-ps5-elf, build-windows-app, build-linux-app, build-macos-app, package-tools]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Generate checksums
+        run: |
+          cd artifacts
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then
+            TAG="v1.0.1"
+          fi
+          gh release create "$TAG" --repo "${{ github.repository }}" --generate-notes artifacts/* || \
+            gh release upload "$TAG" --repo "${{ github.repository }}" --clobber artifacts/*

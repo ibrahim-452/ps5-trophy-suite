@@ -25,6 +25,7 @@
 | Platform | Component | Path | What It Does |
 | :--- | :--- | :--- | :--- |
 | **PS5 (FW 12.40)** | **PS5 Trophy Viewer (`ps5-trophy-viewer.elf`)** | [`ps5-payload/`](ps5-payload) | Read-only scanner for local PS5 (`TRPTITLE.DAT` / `TROPHY.UCP`) & PS4 (`trophy_local.db` / `TROPHY.TRP`) trophies, Media tab shortcut (`TRPV00001`), and Web UI on port `5912`. |
+| **Windows / Linux / macOS** | **PS5 Trophy Sync Desktop GUI** | [`desktop-app/`](desktop-app) | Standalone browser-launched Trophy Sync GUI (prebuilt `.exe` for Windows, binary for Linux, or `python3 desktop-app/ps5_trophy_sync_gui.py`) with PSN `en-US` export, PS5 upload, icon sync, `.elf` sender, and `TRPTITLE.DAT` inspection. |
 | **Windows / Linux / macOS** | **Cross-Platform CLI (`psn_sync_cli.py`)** | [`tools/psn_sync_cli.py`](tools/psn_sync_cli.py) | Zero-dependency Python 3 CLI to export PSN trophies (`en-US` + icons), look up public Online IDs, upload JSON to PS5, cache icons onto PS5, and stream `.elf` payloads to `elfldr`. |
 | **Windows 10/11** | **PowerShell Sender (`ps5-send.ps1`)** | [`tools/ps5-send.ps1`](tools/ps5-send.ps1) | Sends `ps5-trophy-viewer.elf` to `elfldr` port `9021` using built-in PowerShell/.NET (no `socat` or WSL required). |
 | **macOS 14+ (Apple Silicon)** | **PS5 Trophy Sync (`PS5 Trophy Sync.app`)** | [`macos-app/`](macos-app) | Native SwiftUI desktop app for PSN JSON export, offline `TRPTITLE.DAT` / `TROPHY.UCP` inspection, and safe dual-copy merge previews. |
@@ -48,16 +49,15 @@
 
 ### Windows 10 / 11
 
-Use the built-in PowerShell & Python tools (no compiler needed if using a release `ps5-trophy-viewer.elf` artifact from GitHub Actions, or build in **WSL2 Ubuntu**):
+Download **`PS5-Trophy-Sync-Windows-x64.exe`** and **`ps5-trophy-viewer.elf`** from [GitHub Releases](https://github.com/ibrahim-452/ps5-trophy-suite/releases), or use the PowerShell & Python CLI tools:
 
 ```powershell
-# 1. Send ps5-trophy-viewer.elf to elfldr (port 9021):
-.\tools\ps5-send.ps1 -Ps5Ip 192.168.1.50 -ElfPath .\ps5-payload\dist\ps5-trophy-viewer.elf
+# Launch the cross-platform Trophy Sync GUI from source (or double-click PS5-Trophy-Sync-Windows-x64.exe):
+py -3 .\desktop-app\ps5_trophy_sync_gui.py
 
-# 2. Export PSN trophies in English (with icon URLs) & upload straight to PS5:
+# Or use the CLI directly:
+.\tools\ps5-send.ps1 -Ps5Ip 192.168.1.50 -ElfPath .\ps5-trophy-viewer.elf
 py -3 .\tools\psn_sync_cli.py export --npsso "<YOUR_NPSSO>" --online-id PlayerOne -o psn-trophies.json --upload-to 192.168.1.50
-
-# 3. Cache PSN cover icons onto the PS5 for offline PS5 browsing:
 py -3 .\tools\psn_sync_cli.py cache-icons 192.168.1.50
 ```
 
