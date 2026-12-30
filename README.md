@@ -9,6 +9,8 @@
 </p>
 
 <p align="center">
+  <a href="https://ibrahim-452.github.io/ps5-trophy-suite/"><img src="https://img.shields.io/badge/Docs-GitHub%20Pages-06b6d4" alt="GitHub Pages" /></a>
+  <a href="https://github.com/ibrahim-452/ps5-trophy-suite/actions"><img src="https://img.shields.io/badge/CI-GitHub%20Actions-0070d1" alt="CI" /></a>
   <img src="https://img.shields.io/badge/PS5-elfldr%20FW%2012.40-0070d1" alt="PS5 elfldr" />
   <img src="https://img.shields.io/badge/Windows-10%2F11%20CLI%20%2B%20PowerShell-2563eb" alt="Windows" />
   <img src="https://img.shields.io/badge/Linux-x86__64%20%2F%20arm64-f59e0b" alt="Linux" />
