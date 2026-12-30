@@ -5,25 +5,28 @@
 <h1 align="center">PS5 Trophy Suite</h1>
 
 <p align="center">
-  Read-only PS5/PS4 trophy inspector for jailbroken PS5 consoles (FW 12.40 <code>elfldr</code>) + native Apple Silicon macOS companion app for PSN export and safe offline <code>TRPTITLE.DAT</code> inspection &amp; merging.
+  Cross-platform PSN &amp; local PS5/PS4 trophy viewer for jailbroken PS5 consoles (FW 12.40 <code>elfldr</code>) with companion tooling for <b>Windows</b>, <b>Linux</b>, and <b>macOS</b>.
 </p>
 
 <p align="center">
-  <a href="https://github.com/actions"><img src="https://img.shields.io/badge/PS5-elfldr%20FW%2012.40-0070d1" alt="PS5 elfldr" /></a>
+  <img src="https://img.shields.io/badge/PS5-elfldr%20FW%2012.40-0070d1" alt="PS5 elfldr" />
+  <img src="https://img.shields.io/badge/Windows-10%2F11%20CLI%20%2B%20PowerShell-2563eb" alt="Windows" />
+  <img src="https://img.shields.io/badge/Linux-x86__64%20%2F%20arm64-f59e0b" alt="Linux" />
   <img src="https://img.shields.io/badge/macOS-Apple%20Silicon%20arm64-111827" alt="macOS ARM64" />
   <img src="https://img.shields.io/badge/License-GPL--3.0--or--later-10b981" alt="GPL-3.0-or-later" />
 </p>
 
 ---
 
-## Components
+## Supported Systems & Components
 
-| Component | Path | Purpose |
-| :--- | :--- | :--- |
-| **PS5 Trophy Viewer (`ps5-trophy-viewer.elf`)** | [`ps5-payload/`](ps5-payload) | Standalone PS5 `elfldr` payload that scans local PS5 (`TRPTITLE.DAT` / `TROPHY.UCP`) & PS4 (`trophy_local.db` / `TROPHY.TRP`) trophies read-only, registers a **Media** tab tile (`TRPV00001`), and serves an interactive Web UI on port `5912`. |
-| **PS5 Trophy Sync (`PS5 Trophy Sync.app`)** | [`macos-app/`](macos-app) | Native SwiftUI ARM64 macOS app to export full PSN trophy libraries (`PS5`, `PS4`, `PS3`, `PS Vita`) in English (`Accept-Language: en-US`) with CDN icon URLs, inspect local `TRPTITLE.DAT` / `TROPHY.UCP` backups, and perform verified read/merge previews. |
-| **Offline Icon Cache Helper** | [`ps5-payload/scripts/cache-psn-icons.py`](ps5-payload/scripts/cache-psn-icons.py) | Downloads PSN cover icons on Mac and pushes them to the PS5's `/data/psn-trophy-viewer/icons/` cache so icons load offline inside the PS5 browser without unblocking Sony DNS on the console. |
-| **GitHub Pages Site** | [`docs/`](docs) | Static project showcase website ready for GitHub Pages (`Deploy from branch -> /docs`). |
+| Platform | Component | Path | What It Does |
+| :--- | :--- | :--- | :--- |
+| **PS5 (FW 12.40)** | **PS5 Trophy Viewer (`ps5-trophy-viewer.elf`)** | [`ps5-payload/`](ps5-payload) | Read-only scanner for local PS5 (`TRPTITLE.DAT` / `TROPHY.UCP`) & PS4 (`trophy_local.db` / `TROPHY.TRP`) trophies, Media tab shortcut (`TRPV00001`), and Web UI on port `5912`. |
+| **Windows / Linux / macOS** | **Cross-Platform CLI (`psn_sync_cli.py`)** | [`tools/psn_sync_cli.py`](tools/psn_sync_cli.py) | Zero-dependency Python 3 CLI to export PSN trophies (`en-US` + icons), look up public Online IDs, upload JSON to PS5, cache icons onto PS5, and stream `.elf` payloads to `elfldr`. |
+| **Windows 10/11** | **PowerShell Sender (`ps5-send.ps1`)** | [`tools/ps5-send.ps1`](tools/ps5-send.ps1) | Sends `ps5-trophy-viewer.elf` to `elfldr` port `9021` using built-in PowerShell/.NET (no `socat` or WSL required). |
+| **macOS 14+ (Apple Silicon)** | **PS5 Trophy Sync (`PS5 Trophy Sync.app`)** | [`macos-app/`](macos-app) | Native SwiftUI desktop app for PSN JSON export, offline `TRPTITLE.DAT` / `TROPHY.UCP` inspection, and safe dual-copy merge previews. |
+| **Web / GitHub Pages** | **Project Website** | [`docs/`](docs) | Static showcase site with multi-OS tabs (`Deploy from branch -> /docs`). |
 
 ---
 
@@ -33,57 +36,70 @@
   - **Original PSN Trophies** (`PS5`, `PS4`, `PS3/Vita` + `P / G / S / B`)
   - **Current Local PS5 Profile** (`/user/home/<UID>/trophy2` + `/user/home/<UID>/trophy/db/trophy_local.db`)
   - **Combined Total (`PSN ∪ Local`)** deduplicated strictly by `(npCommunicationId, trophyId)`
-- **Media Tab Shortcut (`TRPV00001`)**: Automatically registers a tile in the PS5 **Media** tab (`applicationCategoryType: 65536`, `deeplinkUri: http://127.0.0.1:5912/`) and sends a system notification with the LAN URL.
-- **Zero-Sony-Traffic PS5 Workflow (Recommended)**: Keep your jailbroken PS5 blocked from Sony servers, export your PSN JSON on Mac via **PS5 Trophy Sync**, upload once to the payload (saved to `/data/psn-trophy-viewer/psn-trophies.json`), and optionally sync cover icons via `cache-psn-icons.py`.
-- **Direct NPSSO + Target Online ID Support**: Supports pasting raw 64-char `npsso` or `{"npsso":"..."}` JSON, plus an optional **Target Online ID** lookup for public PSN profiles (`Trophies / Gaming History = Anyone`).
+- **Media Tab Shortcut (`TRPV00001`)**: Automatically registers a tile in the PS5 **Media** tab (`applicationCategoryType: 65536`, `deeplinkUri: http://127.0.0.1:5912/`) and sends a system toast notification with the LAN URL.
+- **Zero-Sony-Traffic PS5 Workflow**: Keep your jailbroken PS5 blocked from Sony servers, export your PSN JSON in English (`Accept-Language: en-US`) on Windows/Linux/macOS, upload once to the payload, and cache icons onto the PS5 over LAN.
+- **Direct NPSSO + Target Online ID Support**: Accepts raw 64-char `npsso` or `{"npsso":"..."}` JSON, plus optional public **Target Online ID** lookup.
 
 ---
 
-## Quick Start
+## Quick Start by Operating System
 
-### 1. Build the PS5 Payload (`ps5-trophy-viewer.elf`)
+### Windows 10 / 11
 
-Prerequisites on macOS (Homebrew):
+Use the built-in PowerShell & Python tools (no compiler needed if using a release `ps5-trophy-viewer.elf` artifact from GitHub Actions, or build in **WSL2 Ubuntu**):
+
+```powershell
+# 1. Send ps5-trophy-viewer.elf to elfldr (port 9021):
+.\tools\ps5-send.ps1 -Ps5Ip 192.168.1.50 -ElfPath .\ps5-payload\dist\ps5-trophy-viewer.elf
+
+# 2. Export PSN trophies in English (with icon URLs) & upload straight to PS5:
+py -3 .\tools\psn_sync_cli.py export --npsso "<YOUR_NPSSO>" --online-id PlayerOne -o psn-trophies.json --upload-to 192.168.1.50
+
+# 3. Cache PSN cover icons onto the PS5 for offline PS5 browsing:
+py -3 .\tools\psn_sync_cli.py cache-icons 192.168.1.50
+```
+
+*(To compile `ps5-trophy-viewer.elf` on Windows, run the Linux instructions inside WSL2 Ubuntu.)*
+
+### Linux (Ubuntu / Debian)
+
+```bash
+sudo apt-get update && sudo apt-get install -y clang lld llvm sqlite3 libsqlite3-dev libssl-dev curl unzip socat python3
+cd ps5-payload
+./scripts/setup-deps.sh
+make test
+make ps5 STRIP_TOOL=llvm-strip
+
+# Send to PS5 elfldr & sync PSN JSON/icons:
+socat -t 99999999 - TCP:<PS5_IP>:9021 < dist/ps5-trophy-viewer.elf
+python3 ../tools/psn_sync_cli.py export --npsso "<YOUR_NPSSO>" --upload-to <PS5_IP>
+python3 ../tools/psn_sync_cli.py cache-icons <PS5_IP>
+```
+
+### macOS (Apple Silicon & Intel)
+
 ```bash
 brew install llvm@22 lld@22 openssl@3 sqlite socat unzip
-```
-*(Or on Ubuntu/Debian: `sudo apt install clang lld llvm sqlite3 libsqlite3-dev libssl-dev curl unzip socat`)*
-
-Download pinned SDK & libraries (`ps5-payload-sdk` v0.42 + `pacbrew` v0.40.2) and build:
-```bash
 cd ps5-payload
 ./scripts/setup-deps.sh
 make test
 make ps5
-```
 
-Send to `elfldr` on your PS5 (default TCP port `9021`):
-```bash
-socat -t 99999999 - TCP:<PS5_IP>:9021 < dist/ps5-trophy-viewer.elf
-```
-Open `http://<PS5_IP>:5912` on your Mac/phone, or open **PS5 Trophy Viewer** from your PS5 **Media** tab (`http://127.0.0.1:5912`).
-
-To cache PSN cover icons onto the PS5 for offline viewing in the console browser:
-```bash
-python3 ps5-payload/scripts/cache-psn-icons.py <PS5_IP>
-```
-
-### 2. Build the macOS App (`PS5 Trophy Sync.app`)
-
-Requires Xcode Command Line Tools / Xcode on macOS 14+ (Apple Silicon):
-```bash
-cd macos-app
+# Optional native SwiftUI macOS GUI app (macOS 14+):
+cd ../macos-app
 swift test
 ./scripts/build-app.sh
 ```
-The signed standalone bundle is created at `macos-app/dist/PS5 Trophy Sync.app`.
+
+Then open `http://<PS5_IP>:5912` on any browser, or select **PS5 Trophy Viewer** in your PS5 **Media** tab (`http://127.0.0.1:5912`).
 
 ---
 
-## Safety & Architecture Notes
+## Testing
 
-- **Strictly Read-Only on PS5 Trophy Data**: `ps5-trophy-viewer.elf` never modifies `/user/home/*/trophy2` or `/user/trophy` files. It only writes its own cache under `/data/psn-trophy-viewer/` and registers the `TRPV00001` Media shortcut directory under `/user/app/TRPV00001/`.
-- **Why NPSSO Is Required for Live Sony Fetching**: Sony's official endpoints (`ca.account.sony.com` & `m.np.playstation.com`) require an OAuth `Bearer` token for all requests. To keep your jailbroken PS5 isolated from Sony servers, export your JSON on macOS first and upload it over your local LAN.
+- **PS5 Payload Host Tests**: `cd ps5-payload && make test`
+- **Cross-Platform Python CLI Tests (Windows/Linux/macOS)**: `python3 tools/test_psn_sync_cli.py`
+- **macOS Core Tests**: `cd macos-app && swift test`
 
 ---
 

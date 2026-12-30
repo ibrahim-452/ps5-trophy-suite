@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>PS5 Trophy Suite — PS5 12.40 ELF Viewer &amp; macOS Trophy Sync</title>
+  <title>PS5 Trophy Suite — PS5 12.40 ELF Viewer &amp; Multi-OS Trophy Sync</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -15,9 +15,9 @@
     </div>
     <div class="nav-links">
       <a href="#features">Features</a>
-      <a href="#guides">Setup Guides</a>
+      <a href="#guides">Windows / Linux / macOS</a>
       <a href="#safety">Safety</a>
-      <a href="../README.md">Documentation</a>
+      <a href="../README.md">README</a>
     </div>
   </nav>
 
@@ -25,16 +25,16 @@
     <div>
       <div class="pills">
         <span class="pill">PS5 FW 12.40 · elfldr</span>
-        <span class="pill">Apple Silicon · macOS 14+</span>
+        <span class="pill">Windows 10/11 · Linux · macOS</span>
         <span class="pill green">Read-Only Local Inspection</span>
       </div>
       <h1>See Your PSN, Local PS5 &amp; Combined Trophies Side by Side</h1>
       <p class="lead">
-        A read-only PS5 ELF payload (<code>ps5-trophy-viewer.elf</code>) with a built-in Media tab tile
-        and Web UI, paired with a native ARM64 macOS app (<code>PS5 Trophy Sync.app</code>) for safe offline PSN exports.
+        A read-only PS5 ELF payload (<code>ps5-trophy-viewer.elf</code>) with a Media tab tile
+        and Web UI, paired with cross-platform CLI tools (<b>Windows, Linux, macOS</b>) plus a native <b>macOS SwiftUI app</b>.
       </p>
       <div class="cta">
-        <a class="btn primary" href="#guides">Quick Start Guide</a>
+        <a class="btn primary" href="#guides">Choose Your OS</a>
         <a class="btn" href="#safety">Zero-Ban Offline Workflow</a>
       </div>
     </div>
@@ -49,57 +49,56 @@
     <div class="grid-3">
       <div class="card">
         <h3>PS5 &amp; PS4 Local Scanner</h3>
-        <p>Reads <code>/user/home/&lt;UID&gt;/trophy2/nobackup/data/*/TRPTITLE.DAT</code> (T2PD v1 SHA-256 verified), <code>TROPHY.UCP</code> metadata/icons, and PS4 <code>trophy_local.db</code> + <code>TROPHY.TRP</code> containers read-only.</p>
+        <p>Reads <code>TRPTITLE.DAT</code> (T2PD v1 SHA-256 verified), <code>TROPHY.UCP</code> metadata/icons, and PS4 <code>trophy_local.db</code> + <code>TROPHY.TRP</code> containers read-only.</p>
       </div>
       <div class="card">
         <h3>Separate + Deduplicated Counts</h3>
         <p>Displays <b>Original PSN</b> (PS5, PS4, PS3/Vita), <b>Current PS5 Profile</b>, and the exact deduplicated union (<code>PSN ∪ Local</code>) keyed by <code>(NPWR, trophyId)</code>.</p>
       </div>
       <div class="card">
-        <h3>Offline Icon Sync &amp; English Force</h3>
-        <p>Exports PSN libraries in <code>en-US</code> with CDN icon URLs on Mac, and includes an offline icon cache script so all 290+ game covers load on an offline PS5.</p>
+        <h3>Multi-OS Companion Tooling</h3>
+        <p>Includes a zero-dependency Python CLI for <b>Windows, Linux, and macOS</b>, a PowerShell ELF sender for Windows, and a native Apple Silicon SwiftUI GUI app.</p>
       </div>
     </div>
   </section>
 
   <section id="guides">
-    <h2>Workflow &amp; Build Guides</h2>
+    <h2>Quick Start by System</h2>
     <div class="tabs">
-      <button class="tab-btn active" onclick="showTab(this, 'tab-ps5')">1. PS5 Payload (elfldr)</button>
-      <button class="tab-btn" onclick="showTab(this, 'tab-mac')">2. macOS Companion App</button>
-      <button class="tab-btn" onclick="showTab(this, 'tab-icons')">3. Offline PS5 Icons</button>
+      <button class="tab-btn active" onclick="showTab(this, 'tab-win')">Windows 10/11</button>
+      <button class="tab-btn" onclick="showTab(this, 'tab-linux')">Linux (Ubuntu/Debian)</button>
+      <button class="tab-btn" onclick="showTab(this, 'tab-mac')">macOS (ARM64 / Intel)</button>
+      <button class="tab-btn" onclick="showTab(this, 'tab-icons')">Offline PS5 Icons</button>
     </div>
 
-    <div class="tab-panel active" id="tab-ps5">
-      <strong>Build &amp; deploy <code>ps5-trophy-viewer.elf</code>:</strong>
-      <pre><code>cd ps5-payload
-./scripts/setup-deps.sh
-make test
-make ps5
+    <div class="tab-panel active" id="tab-win">
+      <strong>PowerShell + Python 3 (zero third-party pip packages; build ELF in WSL2 if not using CI artifact):</strong>
+      <pre><code># Send ELF to PS5 elfldr (port 9021):
+.\tools\ps5-send.ps1 -Ps5Ip 192.168.1.50 -ElfPath .\ps5-payload\dist\ps5-trophy-viewer.elf
 
-# Send to elfldr on PS5 (FW 12.40, port 9021):
+# Export PSN trophies in English (with icon URLs) &amp; upload to PS5:
+py -3 .\tools\psn_sync_cli.py export --npsso "&lt;YOUR_NPSSO&gt;" --online-id PlayerOne -o psn-trophies.json --upload-to 192.168.1.50</code></pre>
+    </div>
+
+    <div class="tab-panel" id="tab-linux">
+      <strong>Install toolchain dependencies, run tests, build ELF, and deploy:</strong>
+      <pre><code>sudo apt-get install -y clang lld llvm sqlite3 libsqlite3-dev libssl-dev curl unzip socat python3
+cd ps5-payload &amp;&amp; ./scripts/setup-deps.sh &amp;&amp; make test &amp;&amp; make ps5 STRIP_TOOL=llvm-strip
 socat -t 99999999 - TCP:&lt;PS5_IP&gt;:9021 &lt; dist/ps5-trophy-viewer.elf</code></pre>
-      <p style="color:var(--muted);margin-top:10px;font-size:14px;">
-        Registers the <b>PS5 Trophy Viewer</b> shortcut in your Media tab and starts the dashboard on port <code>5912</code>.
-      </p>
     </div>
 
     <div class="tab-panel" id="tab-mac">
-      <strong>Build <code>PS5 Trophy Sync.app</code> on Apple Silicon macOS:</strong>
-      <pre><code>cd macos-app
-swift test
-./scripts/build-app.sh</code></pre>
-      <p style="color:var(--muted);margin-top:10px;font-size:14px;">
-        Connect via NPSSO (supports your own account or an alt NPSSO + public <b>Target Online ID</b>), fetch all platforms in <code>en-US</code>, and export a <code>ps5-trophy-sync.psn-export</code> JSON file.
-      </p>
+      <strong>Build both the PS5 ELF and the native Apple Silicon SwiftUI app:</strong>
+      <pre><code>brew install llvm@22 lld@22 openssl@3 sqlite socat unzip
+cd ps5-payload &amp;&amp; ./scripts/setup-deps.sh &amp;&amp; make test &amp;&amp; make ps5
+cd ../macos-app &amp;&amp; swift test &amp;&amp; ./scripts/build-app.sh</code></pre>
     </div>
 
     <div class="tab-panel" id="tab-icons">
-      <strong>Cache Sony CDN cover art onto your PS5 without unblocking PSN on the console:</strong>
-      <pre><code># Upload your exported JSON on http://&lt;PS5_IP&gt;:5912, then run on Mac:
-python3 ps5-payload/scripts/cache-psn-icons.py &lt;PS5_IP&gt;</code></pre>
+      <strong>Cache Sony CDN cover art onto your PS5 from Windows, Linux, or macOS:</strong>
+      <pre><code>python3 tools/psn_sync_cli.py cache-icons &lt;PS5_IP&gt;</code></pre>
       <p style="color:var(--muted);margin-top:10px;font-size:14px;">
-        Icons are saved under <code>/data/psn-trophy-viewer/icons/</code> and served from <code>127.0.0.1:5912</code> inside the PS5 Web Browser.
+        Downloads artwork on your computer and saves it into <code>/data/psn-trophy-viewer/icons/</code> so the offline PS5 browser renders every cover icon without contacting Sony.
       </p>
     </div>
   </section>
@@ -108,14 +107,14 @@ python3 ps5-payload/scripts/cache-psn-icons.py &lt;PS5_IP&gt;</code></pre>
     <h2>Recommended Safe Setup</h2>
     <div class="card">
       <p>
-        Keep Sony/PlayStation domains blocked on your jailbroken PS5 at all times. Perform PSN exports on your Mac with <b>PS5 Trophy Sync</b>, upload the generated JSON once in the PS5 Trophy Viewer browser UI (or copy it to <code>/data/psn-trophy-viewer/psn-trophies.json</code>), and sync icons over your local LAN. Your PS5 never sends outbound requests to Sony servers and never modifies local trophy databases.
+        Keep Sony/PlayStation domains blocked on your jailbroken PS5 at all times. Perform PSN exports on Windows, Linux, or macOS, upload the generated JSON once in the PS5 Trophy Viewer browser UI (or via <code>psn_sync_cli.py upload</code>), and sync icons over your local LAN.
       </p>
     </div>
   </section>
 
   <footer>
     <span>PS5 Trophy Suite · GPL-3.0-or-later</span>
-    <span>Built with ps5-payload-sdk, PacBrew &amp; SwiftUI</span>
+    <span>Windows · Linux · macOS · PS5 12.40</span>
   </footer>
 </div>
 

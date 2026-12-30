@@ -21,6 +21,9 @@ jobs:
         working-directory: ps5-payload
         run: make test
 
+      - name: Run cross-platform CLI tests on Linux
+        run: python3 tools/test_psn_sync_cli.py
+
       - name: Download PS5 SDK & PacBrew libraries and compile ELF
         working-directory: ps5-payload
         run: |
@@ -33,10 +36,32 @@ jobs:
           name: ps5-trophy-viewer-elf
           path: ps5-payload/dist/ps5-trophy-viewer.elf
 
+  windows-cli:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run cross-platform CLI tests on Windows
+        run: python tools/test_psn_sync_cli.py
+
+      - name: Syntax check PowerShell ELF sender
+        shell: pwsh
+        run: |
+          $errors = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile("$PWD\tools\ps5-send.ps1", [ref]$null, [ref]$errors)
+          if ($errors.Count -gt 0) { throw "PowerShell parse errors: $($errors | Out-String)" }
+
   macos-app:
     runs-on: macos-14
     steps:
       - uses: actions/checkout@v4
+
+      - name: Run cross-platform CLI tests on macOS
+        run: python3 tools/test_psn_sync_cli.py
 
       - name: Run Swift unit tests & build standalone ARM64 .app
         working-directory: macos-app
